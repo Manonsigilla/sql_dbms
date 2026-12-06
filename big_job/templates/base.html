@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Carbone par kWh{% endblock %}</title>
+    <meta name="description" content="Calculateur d'empreinte carbone de l'électricité par pays et par région du monde.">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <a class="skip-link" href="#contenu">Aller au contenu</a>
+
+    <header class="site-header">
+        <a class="wordmark" href="{{ url_for('index') }}">
+            <span class="mark" aria-hidden="true"></span>
+            CARBONE<span class="slash">/</span>kWh
+        </a>
+        <nav aria-label="Navigation principale">
+            <a href="{{ url_for('index') }}#contexte">Contexte</a>
+            <a href="{{ url_for('index') }}#donnees">Données</a>
+            <a href="{{ url_for('index') }}#observations">Observations</a>
+            <a href="{{ url_for('index') }}#calculateur">Calculateur</a>
+        </nav>
+    </header>
+
+    <main id="contenu">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+        <p>Projet pédagogique <span class="mono">Hello DBMS</span> — données 2015, facteurs d'émission médians du GIEC (2014).</p>
+        <p class="mono">Flask · SQL · CSV</p>
+    </footer>
+</body>
+</html>

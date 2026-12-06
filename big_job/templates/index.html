@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+{% from "_ribbon.html" import ribbon %}
+{% from "_selector.html" import entity_select %}
+
+{% block title %}Carbone par kWh — calculateur d'empreinte électrique{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <div class="hero-copy reveal">
+        <p class="eyebrow">Empreinte carbone de l'électricité</p>
+        <h1>L'électricité n'a pas le même poids <em>partout.</em></h1>
+        <p class="lede">
+            Un kilowattheure produit au charbon et un kilowattheure produit à l'hydraulique
+            ne pèsent pas pareil dans l'atmosphère. Ce calculateur traduit le mélange
+            électrique d'un pays ou d'une région en grammes de CO₂ par kilowattheure,
+            puis en émissions annuelles et en arbres à planter.
+        </p>
+        <div class="hero-actions">
+            <a class="button" href="#calculateur">Calculer mon empreinte</a>
+            <a class="text-link" href="#observations">Voir les observations SQL</a>
+        </div>
+    </div>
+
+    <aside class="instrument reveal" aria-label="Intensité carbone moyenne mondiale">
+        <p class="instrument-label">Intensité moyenne mondiale · 2015</p>
+        <p class="instrument-value">
+            {{ world_total|fr(1) }}<span class="unit">g CO₂/kWh</span>
+        </p>
+        {{ ribbon(world_items, world_total) }}
+        <p class="instrument-note">
+            Somme des contributions médianes des six sources du mix électrique mondial.
+        </p>
+    </aside>
+</section>
+
+<section id="contexte" class="section reveal">
+    <div class="section-head">
+        <p class="eyebrow">Contexte</p>
+        <h2>Un outil pour lire le mix électrique</h2>
+    </div>
+    <div class="section-body prose">
+        <p>
+            L'empreinte carbone d'une activité mesure les émissions de gaz à effet de serre
+            qui peuvent lui être imputées. Ici, on s'intéresse à la <strong>production
+            d'électricité</strong> : chaque pays utilise en 2015 un mélange différent de
+            charbon, gaz, pétrole, hydraulique, renouvelable (solaire) et nucléaire.
+        </p>
+        <p>
+            Les émissions de chaque source sont issues d'une étude du GIEC (2014),
+            exprimées en grammes de CO₂ par kilowattheure produit (gCO₂/kWh). On retient
+            la <strong>médiane</strong> de chaque source. La contribution d'une source au
+            mix d'un pays vaut :
+            <span class="formula-inline">% d'utilisation × médiane gCO₂/kWh</span>.
+        </p>
+        <p>
+            Le jeu de données couvre <strong>{{ observations.country_count }} pays</strong>
+            et <strong>8 régions du monde</strong>, répartis dans deux tables :
+            <code>Country</code> et <code>World</code>.
+        </p>
+    </div>
+</section>
+
+<section id="donnees" class="section reveal">
+    <div class="section-head">
+        <p class="eyebrow">Données</p>
+        <h2>Aperçu du jeu de données</h2>
+        <p class="section-sub">
+            Pourcentages d'utilisation de chaque source dans la production d'électricité (2015).
+        </p>
+    </div>
+
+    <div class="preview-grid">
+        <article class="preview-card">
+            <header class="preview-head">
+                <h3>Country · 10 premiers pays</h3>
+                <span class="mono">141 lignes</span>
+            </header>
+            <div class="table-wrap">
+                <table>
+                    <caption class="sr-only">Aperçu de la table Country, dix premières lignes.</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Pays</th>
+                            <th scope="col" class="num" title="Charbon">Charbon</th>
+                            <th scope="col" class="num" title="Gaz naturel">Gaz</th>
+                            <th scope="col" class="num" title="Pétrole">Pétrole</th>
+                            <th scope="col" class="num" title="Hydraulique">Hydro</th>
+                            <th scope="col" class="num" title="Renouvelable (solaire)">Renouv.</th>
+                            <th scope="col" class="num" title="Nucléaire">Nucl.</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for country in preview_countries %}
+                            <tr>
+                                <th scope="row">{{ country.country_name }}</th>
+                                <td class="num">{{ country.coal|fr(1) }}</td>
+                                <td class="num">{{ country.gas|fr(1) }}</td>
+                                <td class="num">{{ country.oil|fr(1) }}</td>
+                                <td class="num">{{ country.hydro|fr(1) }}</td>
+                                <td class="num">{{ country.renewable|fr(1) }}</td>
+                                <td class="num">{{ country.nuclear|fr(1) }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </article>
+
+        <article class="preview-card">
+            <header class="preview-head">
+                <h3>World · régions</h3>
+                <span class="mono">8 lignes</span>
+            </header>
+            <div class="table-wrap">
+                <table>
+                    <caption class="sr-only">Aperçu de la table World, agrégats régionaux.</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Région</th>
+                            <th scope="col" class="num" title="Charbon">Charbon</th>
+                            <th scope="col" class="num" title="Gaz naturel">Gaz</th>
+                            <th scope="col" class="num" title="Pétrole">Pétrole</th>
+                            <th scope="col" class="num" title="Hydraulique">Hydro</th>
+                            <th scope="col" class="num" title="Renouvelable (solaire)">Renouv.</th>
+                            <th scope="col" class="num" title="Nucléaire">Nucl.</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for region in preview_regions %}
+                            <tr>
+                                <th scope="row">
+                                    {% if region.region_name == 'World' %}Monde (global){% else %}{{ region.region_name }}{% endif %}
+                                </th>
+                                <td class="num">{{ region.coal|fr(1) }}</td>
+                                <td class="num">{{ region.gas|fr(1) }}</td>
+                                <td class="num">{{ region.oil|fr(1) }}</td>
+                                <td class="num">{{ region.hydro|fr(1) }}</td>
+                                <td class="num">{{ region.renewable|fr(1) }}</td>
+                                <td class="num">{{ region.nuclear|fr(1) }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </article>
+    </div>
+</section>
+
+<section id="observations" class="section reveal">
+    <div class="section-head">
+        <p class="eyebrow">Observations</p>
+        <h2>Ce que disent les requêtes SQL</h2>
+        <p class="section-sub">
+            Quelques constats tirés de l'analyse exploratoire — requêtes complètes dans
+            <code>analysis.sql</code>.
+        </p>
+    </div>
+
+    <div class="insight-grid">
+        <article class="insight">
+            <p class="insight-kicker">Charbon</p>
+            <p class="insight-figure">{{ observations.coal_share|fr(1) }} %</p>
+            <p class="insight-text">
+                de l'empreinte mondiale de l'électricité provient du charbon, utilisé à plus
+                de 50 % dans {{ observations.coal_heavy_count }} pays.
+            </p>
+        </article>
+
+        <article class="insight">
+            <p class="insight-kicker">Écart</p>
+            <p class="insight-figure">×{{ observations.ratio|fr(1) }}</p>
+            <p class="insight-text">
+                sépare {{ observations.hottest.country_name }}
+                ({{ observations.hottest.intensity|fr(1) }} gCO₂/kWh) de
+                {{ observations.cleanest.country_name }}
+                ({{ observations.cleanest.intensity|fr(1) }} gCO₂/kWh).
+            </p>
+        </article>
+
+        <article class="insight">
+            <p class="insight-kicker">Régions</p>
+            <p class="insight-figure">{{ observations.top_region.intensity|fr(1) }}</p>
+            <p class="insight-text">
+                gCO₂/kWh en {{ observations.top_region.region_name }}, la région la plus
+                intense ; {{ observations.bottom_region.region_name }} descend à
+                {{ observations.bottom_region.intensity|fr(1) }} gCO₂/kWh.
+            </p>
+        </article>
+
+        <article class="insight">
+            <p class="insight-kicker">Bas carbone</p>
+            <p class="insight-figure">{{ observations.low_carbon_count }}</p>
+            <p class="insight-text">
+                pays produisent au moins 90 % de leur électricité sans combustion fossile,
+                dont {{ observations.low_carbon_names|join(', ') }}.
+            </p>
+        </article>
+    </div>
+</section>
+
+<section id="calculateur" class="section reveal">
+    <div class="section-head">
+        <p class="eyebrow">Calculateur</p>
+        <h2>Choisissez un pays ou une région</h2>
+        <p class="section-sub">
+            Le résultat affiche l'utilisation de chaque source, sa médiane d'émission, sa
+            contribution, le total, les émissions annuelles et les arbres nécessaires.
+        </p>
+    </div>
+
+    <form class="selector-panel" method="get" action="{{ url_for('result') }}">
+        <label class="selector-label" for="entity">Pays ou région du monde</label>
+        <div class="selector-row">
+            {{ entity_select(countries, regions, selected) }}
+            <button class="button button-amber" type="submit">Calculer</button>
+        </div>
+        <p class="selector-hint">
+            Repère du sujet : l'Albanie, 100 % hydraulique, 24 gCO₂/kWh.
+        </p>
+    </form>
+</section>
+{% endblock %}

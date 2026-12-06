@@ -1,0 +1,24 @@
+{% macro ribbon(items, total) %}
+<div class="ribbon" role="img" aria-label="Répartition des sources dans l'empreinte carbone">
+    {% if total > 0 %}
+        {% for item in items %}
+            {% if item.emission_share > 0 %}
+                <span class="ribbon-seg"
+                      style="width: {{ '%.2f'|format(item.emission_share) }}%; background-color: {{ item.color }};"
+                      title="{{ item.label }} : {{ item.emission_share|fr(1) }} % des émissions"></span>
+            {% endif %}
+        {% endfor %}
+    {% else %}
+        <span class="ribbon-empty">Mix non renseigné</span>
+    {% endif %}
+</div>
+<ul class="ribbon-legend">
+    {% for item in items %}
+        <li>
+            <span class="dot" style="background-color: {{ item.color }}"></span>
+            <span>{{ item.label }}</span>
+            <span class="legend-value">{{ item.pct|fr(1) }} %</span>
+        </li>
+    {% endfor %}
+</ul>
+{% endmacro %}

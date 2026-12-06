@@ -1,0 +1,20 @@
+{% macro entity_select(countries, regions, selected) %}
+<select name="entity" id="entity" class="entity-select">
+    <optgroup label="Pays">
+        {% for country in countries %}
+            <option value="{{ country.kind }}|{{ country.name }}"
+                {% if selected == country.kind ~ '|' ~ country.name %}selected{% endif %}>
+                {{ country.label }}
+            </option>
+        {% endfor %}
+    </optgroup>
+    <optgroup label="Régions du monde">
+        {% for region in regions %}
+            <option value="{{ region.kind }}|{{ region.name }}"
+                {% if selected == region.kind ~ '|' ~ region.name %}selected{% endif %}>
+                {{ region.label }}
+            </option>
+        {% endfor %}
+    </optgroup>
+</select>
+{% endmacro %}

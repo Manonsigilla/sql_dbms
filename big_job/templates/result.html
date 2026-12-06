@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% from "_ribbon.html" import ribbon %}
+{% from "_selector.html" import entity_select %}
+
+{% block title %}{{ display_name }} — Carbone par kWh{% endblock %}
+
+{% block content %}
+<section class="result-hero">
+    <a class="back-link" href="{{ url_for('index') }}#calculateur">← Changer de sélection</a>
+    <p class="eyebrow">{{ kinds_label }}</p>
+    <h1>{{ display_name }}</h1>
+    <p class="result-lede">
+        Mix électrique 2015 et intensité carbone pondérée par les facteurs médians du GIEC (2014).
+    </p>
+</section>
+
+<div class="result-grid">
+    <aside class="scorecard reveal">
+        <p class="eyebrow eyebrow-light">Intensité carbone</p>
+        <p class="score">
+            <span>{{ total|fr(1) }}</span>
+            <small>g CO₂/kWh</small>
+        </p>
+
+        {{ ribbon(items, total) }}
+
+        <dl class="score-facts">
+            <div>
+                <dt>Émissions totales</dt>
+                <dd>{{ total|fr(1) }} gCO₂/kWh</dd>
+            </div>
+            <div>
+                <dt>Facteur annuel</dt>
+                <dd>{{ hours_per_year|fr(0) }} h/an</dd>
+            </div>
+            <div>
+                <dt>Absorption d'un arbre</dt>
+                <dd>≈ {{ kg_per_tree|fr(0) }} kg CO₂/an</dd>
+            </div>
+        </dl>
+    </aside>
+
+    <section class="details reveal">
+        <div class="section-head">
+            <p class="eyebrow">Détail par source</p>
+            <h2>Contribution au kilowattheure</h2>
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <caption class="sr-only">
+                    Pourcentage d'utilisation, médiane d'émission et contribution de chaque source.
+                </caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Source</th>
+                        <th scope="col" class="num">Utilisation</th>
+                        <th scope="col" class="num">Médiane gCO₂/kWh</th>
+                        <th scope="col" class="num">Contribution gCO₂/kWh</th>
+                        <th scope="col" class="num">Part des émissions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in items %}
+                        <tr>
+                            <th scope="row">
+                                <span class="swatch" style="background-color: {{ item.color }}"></span>
+                                {{ item.label }}
+                            </th>
+                            <td class="num">{{ item.pct|fr(1) }} %</td>
+                            <td class="num">{{ item.median|fr(0) }}</td>
+                            <td class="num">
+                                {{ item.contribution|fr(1) }}
+                                <span class="formula">{{ item.pct|fr(1) }} % × {{ item.median|fr(0) }}</span>
+                            </td>
+                            <td class="num">{{ item.emission_share|fr(1) }} %</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <th scope="row">Total</th>
+                        <td class="num"></td>
+                        <td class="num"></td>
+                        <td class="num">{{ total|fr(1) }} gCO₂/kWh</td>
+                        <td class="num">{{ '100,0 %' if total > 0 else '—' }}</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        <p class="table-note">
+            Contribution = pourcentage d'utilisation × médiane de la source. La part des
+            émissions indique le poids de chaque source dans l'intensité totale.
+        </p>
+
+        <section class="annual-block">
+            <div class="section-head">
+                <p class="eyebrow">Passage à l'année</p>
+                <h2>Émissions annuelles</h2>
+                <p class="section-sub">
+                    Indiquez la puissance consommée en continu. Formule : émissions en
+                    kgCO₂/kWh × {{ hours_per_year|fr(0) }} h × puissance en kW.
+                </p>
+            </div>
+
+            <form method="get" action="{{ url_for('result') }}" class="power-form">
+                <input type="hidden" name="entity" value="{{ entity }}">
+                <label for="puissance">Puissance consommée en continu (kW)</label>
+                <div class="inline-input">
+                    <input id="puissance" name="puissance" type="number" inputmode="decimal"
+                           min="0" step="0.1" value="{{ power_display }}">
+                    <button class="button button-amber" type="submit">Recalculer</button>
+                </div>
+                {% if power_error %}
+                    <p class="form-error" role="alert">
+                        Valeur invalide : la puissance de 1 kW a été utilisée.
+                    </p>
+                {% endif %}
+            </form>
+
+            <div class="annual-stats">
+                <article class="stat">
+                    <p class="stat-label">Émissions annuelles</p>
+                    <p class="stat-value">{{ annual_kg|fr(2) }} <small>kg CO₂/an</small></p>
+                    <p class="stat-note">
+                        {{ total_kg|fr(3) }} kgCO₂/kWh × {{ hours_per_year|fr(0) }} h ×
+                        {{ power_display }} kW
+                    </p>
+                </article>
+
+                <article class="stat">
+                    <p class="stat-label">Arbres à planter</p>
+                    <p class="stat-value">{{ trees|fr(0) }} <small>arbres</small></p>
+                    <p class="stat-note">
+                        Pour absorber {{ annual_kg|fr(2) }} kg CO₂ à raison de
+                        {{ kg_per_tree|fr(0) }} kg par arbre et par an.
+                    </p>
+                </article>
+            </div>
+        </section>
+
+        <section class="switch-block">
+            <h2>Comparer avec un autre pays ou une région</h2>
+            <form method="get" action="{{ url_for('result') }}" class="selector-panel">
+                <label class="selector-label" for="entity">Pays ou région du monde</label>
+                <div class="selector-row">
+                    {{ entity_select(countries, regions, entity) }}
+                    <input type="hidden" name="puissance" value="{{ power_display }}">
+                    <button class="button button-amber" type="submit">Calculer</button>
+                </div>
+            </form>
+        </section>
+    </section>
+</div>
+{% endblock %}
